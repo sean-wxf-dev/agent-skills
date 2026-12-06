@@ -1,3 +1,5 @@
+#include <unistd.h>
+#define LO_OUTPUT_FILENAME [NSString stringWithFormat:@"launch-order-fixture-%d.json", getpid()]
 #import "../assets/LaunchOrderCollector.m"
 
 @interface LOTestLoad : NSObject

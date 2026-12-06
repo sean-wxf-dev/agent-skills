@@ -1,6 +1,7 @@
 """Real compiler/linker regression for pre-main and first-hit capture on macOS."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -21,6 +22,33 @@ def run_checked(command, **kwargs):
         ) from error
 
 
+def retrieve_trace(result, destination):
+    """Use Foundation's reported path; some macOS versions ignore TMPDIR."""
+    logs = result.stdout + '\n' + result.stderr
+    matches = re.findall(r'LaunchOrder exported \d+ PCs to (.+)', logs)
+    if not matches:
+        raise AssertionError(f'Fixture did not report an export:\n{logs}')
+    source = Path(matches[-1].strip())
+    if not re.fullmatch(r'launch-order-fixture-\d+\.json', source.name):
+        raise AssertionError(f'Unexpected fixture output path: {source}')
+    if source.resolve() != destination.resolve():
+        destination.write_bytes(source.read_bytes())
+        source.unlink()
+
+
+class FixtureTraceLocationTests(unittest.TestCase):
+    def test_retrieves_actual_export_outside_requested_temp_directory(self):
+        with tempfile.TemporaryDirectory() as actual, tempfile.TemporaryDirectory() as requested:
+            source = Path(actual) / 'launch-order-fixture-1234.json'
+            source.write_text('{"format":1}')
+            destination = Path(requested) / 'launch-order-trace.json'
+            result = subprocess.CompletedProcess([], 0, stdout='',
+                stderr=f'LaunchOrder exported 6 PCs to {source}\n')
+            retrieve_trace(result, destination)
+            self.assertEqual(destination.read_text(), '{"format":1}')
+            self.assertFalse(source.exists())
+
+
 @unittest.skipUnless(sys.platform == 'darwin', 'requires Apple clang and Mach-O')
 class CollectorIntegrationTests(unittest.TestCase):
     def test_capture_and_link(self):
@@ -33,9 +61,10 @@ class CollectorIntegrationTests(unittest.TestCase):
                      '-fsanitize-coverage=func,trace-pc-guard', '-framework', 'Foundation',
                      str(tools / 'collector_fixture.m')]
             run_checked([*flags, '-o', str(binary)], check=True, capture_output=True)
-            run_checked([str(binary)], check=True, capture_output=True,
+            captured = run_checked([str(binary)], check=True, capture_output=True,
                            env={**os.environ, 'TMPDIR': temp + '/'})
             trace = root / 'launch-order-trace.json'
+            retrieve_trace(captured, trace)
             order = root / 'launch.order'
             run_checked([sys.executable, str(tools / 'generate.py'), '--binary', str(binary),
                             '--trace', str(trace), '--output', str(order)],
@@ -56,8 +85,9 @@ class CollectorIntegrationTests(unittest.TestCase):
             actual = [addresses[name] for name in names]
             self.assertEqual(actual, sorted(actual))
             # Exercise the generic public timer API and actual helper exclusion.
-            run_checked([str(binary)], check=True, capture_output=True,
+            captured = run_checked([str(binary)], check=True, capture_output=True,
                            env={**os.environ, 'TMPDIR': temp + '/', 'LO_TEST_SCHEDULE': '1'}, timeout=15)
+            retrieve_trace(captured, trace)
             self.assertIn('timer scheduled', json.loads(trace.read_text())['capture_window'])
             timer_order = root / 'timer.order'
             run_checked([sys.executable, str(tools / 'generate.py'), '--binary', str(binary),
