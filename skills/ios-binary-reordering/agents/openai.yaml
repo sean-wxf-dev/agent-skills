@@ -1,0 +1,4 @@
+interface:
+  display_name: "iOS Binary Reordering"
+  short_description: "Capture startup calls and validate linker order files"
+  default_prompt: "Use $ios-binary-reordering to capture this iOS project's startup calls and generate a validated order file."
