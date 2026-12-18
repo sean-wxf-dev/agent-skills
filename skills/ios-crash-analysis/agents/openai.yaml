@@ -1,0 +1,4 @@
+interface:
+  display_name: "iOS Crash Analysis"
+  short_description: "Analyze iOS crashes and distinguish memory fault evidence"
+  default_prompt: "Use $ios-crash-analysis to analyze this crash, verify the symbols and explain what the evidence supports."
