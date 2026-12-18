@@ -1,0 +1,4 @@
+interface:
+  display_name: "iOS Launch Performance"
+  short_description: "Measure and diagnose iOS launch performance"
+  default_prompt: "Use $ios-launch-performance to analyze my performance evidence and recommend a measurable fix."

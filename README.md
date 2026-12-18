@@ -11,6 +11,10 @@ English is the default documentation language. Chinese translations are provided
 | Skill | Purpose | Runtime requirements |
 | --- | --- | --- |
 | [ios-binary-reordering](skills/ios-binary-reordering/SKILL.md) | Capture startup calls and generate a UUID-checked Mach-O linker order file; distinguish measured startup order from historical candidates. | macOS, Xcode command-line tools, Python 3.10+; an iOS/macOS project for real capture |
+| [ios-crash-analysis](skills/ios-crash-analysis/SKILL.md) | Analyze Apple crash reports, MetricKit, jetsam and ASan traces. Check memory fault evidence and symbolicate with matching local dSYMs. | Python 3.10+ for parsing, macOS with Xcode tools for symbolication |
+| [ios-hang-analysis](skills/ios-hang-analysis/SKILL.md) | Inspect main-thread stalls, MetricKit hang trees and synchronous wait chains. | Python 3.10+, Xcode on macOS for .trace |
+| [ios-render-performance](skills/ios-render-performance/SKILL.md) | Correlate hitches with sampled stacks and check frame pacing against variable budgets. | Python 3.10+, Xcode on macOS for .trace |
+| [ios-launch-performance](skills/ios-launch-performance/SKILL.md) | Compare startup milestones and XCTest metrics. Inspect MetricKit histograms and launch intervals. | Python 3.10+, Xcode on macOS for .trace and .xcresult |
 
 ## Install
 
@@ -24,10 +28,11 @@ List available skills without installing:
 npx skills add sean-wxf-dev/agent-skills --list
 ```
 
-Install this skill globally for the agent you use:
+Choose the skill and agent you use. Substitute any name from the catalog in these examples.
 
 ```sh
 # Codex
+npx skills add sean-wxf-dev/agent-skills --skill ios-crash-analysis -a codex -g
 npx skills add sean-wxf-dev/agent-skills --skill ios-binary-reordering -a codex -g
 
 # Claude Code
@@ -78,6 +83,26 @@ cp -R skills/ios-binary-reordering "$HOME/.claude/skills/"
 For project-scoped installations, use `.agents/skills/ios-binary-reordering` for agents that support the shared directory, or `.claude/skills/ios-binary-reordering` for Claude Code. For other agents, use their documented skill directory or the CLI above. Reload/restart the agent if it does not discover the new skill.
 
 ## Use
+
+### Performance analysis
+
+```text
+Use $ios-hang-analysis to investigate the freeze in hang.trace and identify evidence for a lock wait.
+Use $ios-render-performance to inspect scroll.trace for late frames during list reuse.
+Use $ios-launch-performance to compare after.xcresult with before.xcresult.
+```
+
+Each skill also accepts offline input. See its entry for examples and supported formats.
+
+### Crash analysis
+
+```text
+Use $ios-crash-analysis to analyze incident.ips with Release.xcarchive. What evidence supports a use-after-free and how can we verify it?
+```
+
+The archive is optional. For a local JSON report run `python3 skills/ios-crash-analysis/scripts/analyze.py incident.ips` from this checkout.
+
+### Binary reordering
 
 In Codex:
 

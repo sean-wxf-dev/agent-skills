@@ -1,0 +1,4 @@
+interface:
+  display_name: "iOS Render Performance"
+  short_description: "Measure and diagnose iOS render performance"
+  default_prompt: "Use $ios-render-performance to analyze my performance evidence and recommend a measurable fix."

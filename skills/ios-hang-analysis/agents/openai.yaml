@@ -1,0 +1,4 @@
+interface:
+  display_name: "iOS Hang Analysis"
+  short_description: "Inspect iOS hangs, main-thread samples and waits"
+  default_prompt: "Use $ios-hang-analysis to analyze my performance evidence and recommend a measurable fix."

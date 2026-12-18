@@ -11,6 +11,10 @@
 | Skill | 用途 | 运行要求 |
 | --- | --- | --- |
 | [ios-binary-reordering](skills/ios-binary-reordering/SKILL.zh-CN.md) | 采集启动调用，生成经过 UUID 校验的 Mach-O linker order file，并区分实测顺序与历史候选。 | macOS、Xcode 命令行工具、Python 3.10+；实际采集需要 iOS/macOS 工程 |
+| [ios-crash-analysis](skills/ios-crash-analysis/SKILL.zh-CN.md) | 解析 Apple 崩溃日志、MetricKit、Jetsam 和 ASan，检查野指针等内存故障证据，使用匹配的本地 dSYM 符号化。 | 基础解析需要 Python 3.10+，符号化需要 macOS 和 Xcode 工具 |
+| [ios-hang-analysis](skills/ios-hang-analysis/SKILL.zh-CN.md) | 排查主线程卡顿、MetricKit 卡顿调用树和同步等待链。 | Python 3.10+，直接读取 .trace 需要 macOS 和 Xcode |
+| [ios-render-performance](skills/ios-render-performance/SKILL.zh-CN.md) | 关联掉帧区间和采样栈，按动态预算分析帧间隔。 | Python 3.10+，直接读取 .trace 需要 macOS 和 Xcode |
+| [ios-launch-performance](skills/ios-launch-performance/SKILL.zh-CN.md) | 对比启动阶段和 XCTest 指标，分析 MetricKit 直方图及启动区间。 | Python 3.10+，直接读取 .trace 和 .xcresult 需要 macOS 和 Xcode |
 
 ## 安装
 
@@ -24,10 +28,11 @@
 npx skills add sean-wxf-dev/agent-skills --list
 ```
 
-按所用 agent 全局安装：
+选择所需的 skill 和 agent。下面的示例可替换为目录中任意 skill 名称。
 
 ```sh
 # Codex
+npx skills add sean-wxf-dev/agent-skills --skill ios-crash-analysis -a codex -g
 npx skills add sean-wxf-dev/agent-skills --skill ios-binary-reordering -a codex -g
 
 # Claude Code
@@ -78,6 +83,26 @@ cp -R skills/ios-binary-reordering "$HOME/.claude/skills/"
 项目级安装中，支持共享目录的 agent 使用 `.agents/skills/ios-binary-reordering`，Claude Code 使用 `.claude/skills/ios-binary-reordering`。其他 agent 按其官方文档选择目录，或使用上面的 CLI。若安装后未发现新 skill，请重新加载或重启 agent。
 
 ## 使用
+
+### 性能分析
+
+```text
+使用 $ios-hang-analysis 排查 hang.trace 里的无响应，检查是否有锁等待的证据。
+使用 $ios-render-performance 分析 scroll.trace 中列表复用时的掉帧。
+使用 $ios-launch-performance 对比 after.xcresult 和 before.xcresult 的启动性能。
+```
+
+每个 Skill 均可独立处理离线数据。输入格式和示例见各自的说明。
+
+### 崩溃分析
+
+```text
+使用 $ios-crash-analysis 结合 Release.xcarchive 分析 incident.ips。哪些证据支持释放后访问？如何验证？
+```
+
+归档为可选输入。在本仓库运行 `python3 skills/ios-crash-analysis/scripts/analyze.py incident.ips` 可获取本地 JSON 报告。
+
+### 二进制重排
 
 Codex：
 
